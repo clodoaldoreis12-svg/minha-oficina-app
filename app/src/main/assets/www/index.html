@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Romão's Car – Controle</title>
+<meta name="claude:search" content="Aplicativo de gestão de oficina mecânica instalável no celular e acessível no computador. Abre e baixa ordens de serviço com cliente, veículo, checklist de entrada, serviços, peças e comissão do mecânico, conta os dias do carro na oficina e mostra relatórios com gráficos de faturamento, quantidade e médias por período, tipo de serviço e mecânico. Login por e-mail com perfis de administrador e mecânico, visual preto, vermelho e prata.">
+<meta name="theme-color" content="#0c0c0e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Romão's Car">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: oficina de verdade — direto, robusto, rápido de usar com a mão suja.
+   IDEA: a ficha de ordem de serviço do balcão + o painel do carro.
+   PICTURE: o pátio (carros na oficina, com os dias contando) e o resultado do período, grandes.
+   COLOUR and TYPE: preto asfalto, vermelho do logo, prata cromado; Saira Condensed.
+   LAYOUT: coluna única no celular com abas embaixo; no notebook, menu lateral e grade de 2 colunas. */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f3,#0c0c0e);--card:light-dark(#fff,#17171a);--ink:light-dark(#141416,#f1f1f3);--mut:light-dark(#62636b,#9a9ba3);--line:light-dark(#dcdce0,#2a2a30);--red:#d7141e;--redd:#a10d15;--ok:light-dark(#0f7a3d,#3ccf7c);--warn:light-dark(#a35a00,#f0a33a);--chrome:linear-gradient(180deg,#f7f7f8,#b9bbc1 55%,#eceef1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Saira Condensed",Saira,sans-serif;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<style>
+#login{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(120% 80% at 50% 0%,#24060a 0%,#0c0c0e 60%);color:#fff}
+.lbox{width:100%;max-width:400px;display:grid;gap:14px}
+.lbox .lg{width:140px;height:140px;border-radius:50%;margin:0 auto;display:block;box-shadow:0 0 0 3px #2a2a30,0 18px 40px #000}
+.lbox h1{text-align:center;font-size:36px;font-weight:800}
+.lbox p.sub{text-align:center;color:#b9bbc1;margin:-8px 0 6px}
+.lbox label{color:#b9bbc1}
+.lbox input{background:#17171a;border-color:#2a2a30;color:#fff}
+.lbox .lk{background:none;border:0;color:#ff8a90;font-size:15px;padding:6px;text-decoration:underline}
+.lbox .err{color:#ff8a90;text-align:center;min-height:22px;font-size:15px}
+.demo{background:#17171a;border:1px dashed #555;border-radius:12px;padding:12px;font-size:14px;color:#b9bbc1}
+.demo b{color:#fff}
+.demo button{margin-top:8px;width:100%}
+</style>
+<section id="login" hidden>
+<div class="lbox">
+<img class="lg" src="logo.jpg" alt="Logo Romão's Car">
+<h1 id="l-titulo">Romão's Car</h1>
+<p class="sub" id="l-sub">Entre com seu e-mail e senha</p>
+<form id="fl">
+<label>E-mail<input type="email" id="l-email" autocomplete="username" required inputmode="email"></label>
+<label id="l-nome-w" hidden>Seu nome<input id="l-nome" autocomplete="name"></label>
+<label>Senha<input type="password" id="l-senha" autocomplete="current-password" required minlength="6"></label>
+<button class="btn" type="submit" id="l-btn">Entrar</button>
+<div class="err" id="l-err" role="alert"></div>
+</form>
+<button class="lk" type="button" id="l-esqueci">Esqueci minha senha</button>
+<button class="lk" type="button" id="l-primeiro">Primeiro acesso: criar conta do administrador</button>
+</div>
+</section>
+
+<!-- ===================== APP ===================== -->
+<style>
+.top{background:#0c0c0e;color:#fff;border-bottom:3px solid var(--red);padding-top:env(safe-area-inset-top)}
+.top .wrap{display:flex;align-items:center;gap:12px;padding-block:10px}
+.logo{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px #2a2a30}
+.top h1{font-size:23px;font-weight:800}
+.top p{margin:0;color:#b9bbc1;font-size:13px}
+.who{margin-left:auto;text-align:right;font-size:13px;color:#b9bbc1;line-height:1.3}
+.who b{color:#fff;font-size:14px;display:block}
+.who .sync::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#777;margin-right:5px}
+.who .sync.on::before{background:#3ccf7c}
+.who .sync.bad::before{background:#ff5a62}
+.demo-bar{background:#3a1518;color:#ffd0d3;font-size:13px;text-align:center;padding:4px 10px}
+#app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.shell{display:block}
+main{padding-top:16px}
+.view{display:none}.view.on{display:block}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:#0c0c0e;border-top:3px solid var(--red);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tabs button{border:0;background:none;color:#9a9ba3;min-height:62px;font-size:12px;font-weight:600;display:grid;place-items:center;gap:2px;padding:6px 2px}
+.tabs svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:#fff}.tabs button.on svg{stroke:var(--red)}
+.tabs .side{display:none}
+.tabs .plus span{width:44px;height:44px;border-radius:50%;background:var(--red);display:grid;place-items:center;margin-top:-18px;box-shadow:0 0 0 4px #0c0c0e}
+.tabs .plus svg{stroke:#fff}
+@media (min-width:900px){
+  #app{padding-bottom:0}
+  .shell{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1400px;margin:0 auto}
+  .tabs{position:sticky;top:0;height:calc(100dvh - 74px);display:flex;flex-direction:column;gap:2px;border-top:0;border-right:1px solid #222;padding:14px 10px}
+  .tabs button{grid-template-columns:24px 1fr;place-items:center start;gap:12px;min-height:46px;padding:0 12px;border-radius:10px;font-size:15px;text-align:left}
+  .tabs button.on{background:#1c1c20}
+  .tabs .side{display:grid}
+  .tabs .mais{display:none}
+  .tabs .plus span{width:auto;height:auto;margin:0;box-shadow:none;background:none}
+  .tabs .plus svg{stroke:currentColor}
+  .tabs .sep{flex:1}
+}
+</style>
+<div id="app" hidden>
+<div class="demo-bar" id="demo-bar" hidden>Nuvem ainda não ligada: os dados ficam só neste aparelho. Veja o LEIA-ME para ligar.</div>
+<header class="top"><div class="wrap">
+<img class="logo" src="logo.jpg" alt="">
+<div><h1 id="h-nome">Romão's Car</h1><p>Controle da oficina</p></div>
+<div class="who"><b id="h-user"></b><span id="h-perfil"></span><br><span class="sync" id="sync">Conectando…</span></div>
+</div></header>
+
+<div class="shell">
+<nav class="tabs" id="tabs" aria-label="Menu">
+<button data-v="painel" class="on"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</button>
+<button data-v="os"><svg viewBox="0 0 24 24"><path d="M8 3h8l3 3v15H5V3zM9 9h6M9 13h6M9 17h4"/></svg>Ordens</button>
+<button data-v="nova" class="plus"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Nova OS</button>
+<button data-v="rel"><svg viewBox="0 0 24 24"><path d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>Relatórios</button>
+<button data-v="mais" class="mais"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mais</button>
+<button data-v="desp" class="side adm"><svg viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 11h18M7 15h4"/></svg>Despesas</button>
+<button data-v="equipe" class="side adm"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M17 4.5a3.5 3.5 0 0 1 0 7M22 20c0-3-2-5-4.5-5.7"/></svg>Usuários</button>
+<button data-v="config" class="side adm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Configurações</button>
+<div class="sep side"></div>
+<button data-v="conta" class="side"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Minha conta</button>
+</nav>
+
+<style>
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+h2{font-size:22px;font-weight:800;margin-bottom:10px}
+h3{font-size:18px;font-weight:600;margin:4px 0 8px}
+.grid2{display:grid;gap:14px}
+@media (min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid2>.card{margin:0}}
+.seg{display:flex;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px;margin-bottom:10px}
+.seg button{flex:1 1 0;border:0;background:none;border-radius:9px;min-height:40px;font-weight:600;color:var(--mut);padding:0 10px;white-space:nowrap}
+.seg button.on{background:var(--red);color:#fff}
+.nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:8px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:20px;flex:none}
+.nav strong{font-family:"Saira Condensed";font-size:20px;text-align:center}
+.hero{background:#0c0c0e;color:#fff;border-radius:18px;padding:18px;position:relative;overflow:hidden;margin-bottom:14px}
+.hero::after{content:"";position:absolute;right:-40px;top:-40px;width:170px;height:170px;border-radius:50%;border:16px solid var(--red);opacity:.25}
+.hero small{color:#b9bbc1;font-size:14px}
+.hero .big{font-size:clamp(36px,10vw,52px);font-weight:800;white-space:nowrap;background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .big.neg{background:none;color:#ff5a62}
+.kp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px;position:relative;z-index:1}
+.kp div{background:#1c1c20;border-radius:12px;padding:10px}
+.kp span{display:block;font-size:13px;color:#b9bbc1}
+.kp b{font-size:16px;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .n{font-weight:600}.row .s{font-size:13px;color:var(--mut)}
+.row .v{text-align:right;white-space:nowrap;font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red)}
+.empty{color:var(--mut);font-size:15px;padding:6px 0}
+.item{width:100%;text-align:left;border:0;background:none;padding:10px 0}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:light-dark(#f1e2e3,#3a1518);color:light-dark(var(--redd),#ff8a90);margin-left:4px;white-space:nowrap;font-weight:600}
+.tag.ok{background:light-dark(#dff3e7,#123522);color:var(--ok)}
+.tag.w{background:light-dark(#fbeed9,#3a2a10);color:var(--warn)}
+.tag.g{background:light-dark(#ececef,#26262b);color:var(--mut)}
+.neg{color:var(--red)}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.days{font-family:"Saira Condensed";font-weight:800;font-size:28px;line-height:1;text-align:center;min-width:56px}
+.days small{display:block;font-family:Saira;font-size:11px;font-weight:500;color:var(--mut)}
+.days.late{color:var(--red)}
+</style>
+<main class="wrap">
+
+<!-- PAINEL -->
+<section class="view on" id="v-painel">
+<div class="seg per" data-k="painel"><button data-p="dia" class="on">Dia</button><button data-p="sem">Semana</button><button data-p="mes">Mês</button><button data-p="ano">Ano</button></div>
+<div class="nav"><button class="prev" data-k="painel" aria-label="Período anterior">‹</button><strong id="p-label"></strong><button class="next" data-k="painel" aria-label="Próximo período">›</button></div>
+<div class="hero"><small id="p-hero-l">Lucro da oficina no período</small><div class="big" id="p-hero">R$ 0,00</div>
+<div class="kp" id="p-kp"></div></div>
+<div class="grid2">
+<div class="card"><h2>Carros na oficina agora</h2><p class="hint" style="margin-bottom:6px">Dias desde a entrada. Toque para abrir a OS.</p><div id="p-patio"></div></div>
+<div class="card"><h2 id="p-eq-t">Quanto fica para cada um</h2><div id="p-equipe"></div></div>
+<div class="card"><h2>Tipos de serviço</h2><div id="p-tipos"></div></div>
+<div class="card"><h2>A receber</h2><div id="p-receber"></div></div>
+</div>
+</section>
+
+<!-- LISTA DE OS -->
+<style>
+.srch{display:flex;gap:8px;margin-bottom:10px}
+.srch input{flex:1}
+.osl .item{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid var(--line)}
+.osl .item:first-child{border-top:0}
+.pl{font-family:"Saira Condensed";font-weight:800;font-size:18px;letter-spacing:.02em;background:light-dark(#ececef,#26262b);border-radius:6px;padding:0 8px;white-space:nowrap}
+</style>
+<section class="view" id="v-os">
+<div class="seg" id="os-f"><button data-f="abertas" class="on">Na oficina</button><button data-f="prontas">Prontas</button><button data-f="entregues">Entregues</button><button data-f="todas">Todas</button></div>
+<div class="srch"><input id="os-q" type="search" placeholder="Buscar placa, cliente, nº da OS…" aria-label="Buscar OS"></div>
+<div class="card osl" id="os-list"></div>
+</section>
+
+<!-- FORMULÁRIO OS -->
+<style>
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+input,select,textarea{width:100%;min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px;font-weight:400}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.three>:last-child{grid-column:1/-1}}
+.calc{background:var(--bg);border-radius:12px;padding:12px;display:grid;gap:4px;font-size:15px}
+.calc div{display:flex;justify-content:space-between;gap:8px}
+.calc b{white-space:nowrap}
+.calc .tt{font-size:19px;border-top:1px solid var(--line);padding-top:6px;margin-top:2px}
+.btn{min-height:50px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:600;font-size:17px;padding:0 16px}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink)}
+.btn.del{background:none;border:1px solid var(--red);color:var(--red)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.sm{min-height:44px;font-size:15px}
+.acts{display:grid;gap:8px}
+@media (min-width:600px){.acts{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
+.msg{font-size:14px;color:var(--ok);min-height:20px;text-align:center}
+.lines{display:grid;gap:8px}
+.ln{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.6fr) 110px 44px;gap:8px}
+.ln.pc{grid-template-columns:minmax(0,2fr) 70px 110px 44px}
+.ln button{border:1px solid var(--line);background:none;border-radius:10px;font-size:20px;color:var(--red)}
+@media (max-width:600px){.ln{grid-template-columns:minmax(0,1fr) 100px 44px}.ln .ds{grid-column:1/-1;order:2}.ln.pc{grid-template-columns:minmax(0,1fr) 60px 96px 44px}}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0;display:grid;gap:10px}
+legend{font-family:"Saira Condensed";font-weight:800;font-size:19px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:30px;padding:0 12px;min-height:40px;font-weight:500;color:var(--ink)}
+.chips input{width:18px;height:18px;min-height:0;accent-color:var(--red)}
+.hist{background:light-dark(#fff6e5,#2a2110);border:1px solid light-dark(#f0d9a8,#4a3a18);border-radius:10px;padding:10px;font-size:14px}
+.hist button{margin-top:6px}
+.stflow{display:flex;flex-wrap:wrap;gap:6px}
+.stflow button{border:1px solid var(--line);background:none;border-radius:30px;min-height:38px;padding:0 12px;font-size:14px;font-weight:600;color:var(--mut)}
+.stflow button.on{background:#0c0c0e;color:#fff;border-color:#0c0c0e}
+</style>
+<section class="view" id="v-nova">
+<div class="card"><h2 id="f-title">Nova ordem de serviço</h2>
+<form id="fo" novalidate>
+<div class="three"><label>Nº da OS<input id="o-num" readonly tabindex="-1"></label><label>Entrada<input type="date" id="o-ent" required></label><label>Previsão de entrega<input type="date" id="o-prev"></label></div>
+<fieldset><legend>Situação</legend><div class="stflow" id="o-st"></div></fieldset>
+<fieldset><legend>Veículo e cliente</legend>
+<div class="three"><label>Placa<input id="o-placa" placeholder="ABC1D23" autocapitalize="characters" maxlength="8" required></label><label>Modelo<input id="o-modelo" placeholder="Ex.: Gol 1.0"></label><label>Ano<input id="o-ano" inputmode="numeric" maxlength="9"></label></div>
+<div id="o-hist"></div>
+<div class="two"><label>Cor<input id="o-cor"></label><label>Km<input id="o-km" inputmode="numeric"></label></div>
+<div class="two"><label>Cliente<input id="o-cli" placeholder="Nome do cliente"></label><label>WhatsApp<input id="o-tel" type="tel" inputmode="tel" placeholder="(00) 00000-0000"></label></div>
+</fieldset>
+<fieldset><legend>Entrada do carro</legend>
+<label>O que o cliente relatou<textarea id="o-relato" rows="2"></textarea></label>
+<label>Combustível<select id="o-comb"><option value="">—</option><option>Reserva</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Cheio</option></select></label>
+<div class="chips" id="o-chk"></div>
+<label>Avarias / observações da vistoria<input id="o-avar" placeholder="Ex.: risco porta traseira direita"></label>
+<label>Diagnóstico do mecânico<textarea id="o-diag" rows="2"></textarea></label>
+</fieldset>
+<fieldset><legend>Serviços</legend>
+<div class="lines" id="o-serv"></div><button type="button" class="btn ghost sm" id="o-serv-add">+ Adicionar serviço</button>
+</fieldset>
+<fieldset><legend>Peças</legend>
+<div class="lines" id="o-pecas"></div><button type="button" class="btn ghost sm" id="o-pc-add">+ Adicionar peça</button>
+</fieldset>
+<fieldset><legend>Mecânico e pagamento</legend>
+<div class="two"><label>Responsável<select id="o-resp"></select></label><label>% do mecânico<input type="number" inputmode="decimal" step="0.5" min="0" max="100" id="o-pct" placeholder="Ex.: 40"></label></div>
+<p class="hint">O percentual é calculado sobre a mão de obra. As peças ficam com a oficina.</p>
+<div class="three"><label>Desconto (R$)<input type="number" inputmode="decimal" step="0.01" min="0" id="o-desc"></label><label>Pagamento<select id="o-pag"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Boleto</option><option>A receber</option></select></label><label>Saída (baixa)<input type="date" id="o-sai"></label></div>
+<div class="calc"><div><span>Mão de obra</span><b id="c-mo">R$ 0,00</b></div><div><span>Peças</span><b id="c-pc">R$ 0,00</b></div><div><span>Desconto</span><b id="c-ds">R$ 0,00</b></div><div class="tt"><span>Total</span><b id="c-tot">R$ 0,00</b></div><div><span>Fica para o mecânico</span><b id="c-mec">R$ 0,00</b></div><div class="adm-i"><span>Fica para a oficina</span><b id="c-of">R$ 0,00</b></div><div><span>Dias na oficina</span><b id="c-dias">—</b></div></div>
+<label>Observação<textarea id="o-obs" rows="2"></textarea></label>
+</fieldset>
+<div class="acts">
+<button class="btn" type="submit" id="o-save">Salvar OS</button>
+<button class="btn ok" type="button" id="o-baixa">Dar baixa (entregar)</button>
+<button class="btn ghost" type="button" id="o-print" hidden>Imprimir / PDF</button>
+<a class="btn ghost" id="o-wa" target="_blank" rel="noopener" hidden style="display:grid;place-items:center;text-decoration:none">Enviar no WhatsApp</a>
+<button class="btn ghost" type="button" id="o-cancel">Cancelar</button>
+<button class="btn del" type="button" id="o-del" hidden>Excluir OS</button>
+</div>
+<div class="msg" id="o-msg" role="status"></div>
+</form></div>
+</section>
+
+<!-- RELATÓRIOS -->
+<style>
+.filt{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi span{display:block;font-size:13px;color:var(--mut)}
+.kpi b{font-family:"Saira Condensed";font-size:26px;font-weight:800;white-space:nowrap}
+.kpi.dark{background:#0c0c0e;color:#fff;border-color:#0c0c0e}
+.kpi.dark span{color:#b9bbc1}
+.kpi.dark b{background:var(--chrome);-webkit-background-clip:text;background-clip:text;color:transparent}
+.chart{position:relative;height:280px}
+.chart.sm{height:230px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right}
+#r-custom{display:none}
+#r-custom.on{display:grid}
+</style>
+<section class="view" id="v-rel">
+<div class="seg per" data-k="rel"><button data-p="dia">Dia</button><button data-p="sem">Semana</button><button data-p="mes" class="on">Mês</button><button data-p="ano">Ano</button><button data-p="per">Período</button></div>
+<div class="nav" id="r-nav"><button class="prev" data-k="rel" aria-label="Período anterior">‹</button><strong id="r-label"></strong><button class="next" data-k="rel" aria-label="Próximo período">›</button></div>
+<div class="two" id="r-custom" style="margin-bottom:10px"><label>De<input type="date" id="r-de"></label><label>Até<input type="date" id="r-ate"></label></div>
+<div class="filt">
+<label>Categoria (tipo de serviço)<select id="r-cat"></select></label>
+<label class="adm-i">Mecânico<select id="r-mec"></select></label>
+<label>Pagamento<select id="r-pag"><option value="">Todos</option><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Boleto</option><option>A receber</option></select></label>
+</div>
+<p class="hint" style="margin-bottom:12px">Conta as OS <b>baixadas (entregues)</b> no período, pela data de saída. Com uma categoria escolhida, as peças de cada OS são divididas entre os serviços na proporção da mão de obra.</p>
+<div class="kpis" id="r-kpis"></div>
+<div class="grid2">
+<div class="card"><h2>Faturamento e serviços no tempo</h2><div class="chart"><canvas id="ch-tempo" aria-label="Gráfico de faturamento e quantidade por período"></canvas></div></div>
+<div class="card"><h2>Por tipo de serviço</h2><div class="chart"><canvas id="ch-tipo" aria-label="Gráfico por tipo de serviço"></canvas></div></div>
+<div class="card"><h2>Dias na oficina</h2><div class="chart sm"><canvas id="ch-dias" aria-label="Distribuição dos dias na oficina"></canvas></div><div id="r-dias-tipo" style="margin-top:8px"></div></div>
+<div class="card"><h2>Formas de pagamento</h2><div class="chart sm"><canvas id="ch-pag" aria-label="Formas de pagamento"></canvas></div></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>Resumo por tipo de serviço</h2><div class="scroll"><table id="r-tab-tipo"></table></div></div>
+<div class="card adm-b"><h2>Resumo por mecânico</h2><div class="scroll"><table id="r-tab-mec"></table></div></div>
+<div class="card"><h2>OS do período</h2><div class="scroll"><table id="r-tab-os"></table></div><button class="btn ghost sm" type="button" id="r-csv" style="margin-top:10px">Copiar tabela (para Excel)</button> <span class="msg" id="r-msg"></span></div>
+</section>
+
+<!-- MAIS (celular) -->
+<section class="view" id="v-mais">
+<div class="card" id="mais-list"></div>
+</section>
+
+<!-- DESPESAS -->
+<section class="view" id="v-desp">
+<div class="grid2">
+<div class="card"><h2 id="d-title">Lançar despesa</h2>
+<form id="fd">
+<div class="two"><label>Data<input type="date" id="d-data" required></label><label>Valor (R$)<input type="number" inputmode="decimal" step="0.01" min="0" id="d-val" required></label></div>
+<label>Categoria<select id="d-cat"><option>Peças / fornecedor</option><option>Aluguel</option><option>Energia</option><option>Água</option><option>Internet / telefone</option><option>Ferramentas</option><option>Combustível</option><option>Impostos / contador</option><option>Salários / retiradas</option><option>Outros</option></select></label>
+<label>Descrição<input id="d-desc" placeholder="Ex.: 10 litros de óleo 5W30"></label>
+<div class="acts"><button class="btn" type="submit">Salvar despesa</button><button class="btn ghost" type="button" id="d-cancel" hidden>Cancelar edição</button><button class="btn del" type="button" id="d-del" hidden>Excluir despesa</button></div>
+<div class="msg" id="d-msg"></div>
+</form></div>
+<div class="card"><h2>Despesas do mês</h2><div class="nav"><button id="d-prev" aria-label="Mês anterior">‹</button><strong id="d-label"></strong><button id="d-next" aria-label="Próximo mês">›</button></div><div id="d-list"></div></div>
+</div>
+</section>
+
+<!-- USUÁRIOS -->
+<section class="view" id="v-equipe">
+<div class="grid2">
+<div class="card"><h2>Usuários</h2><p class="hint" style="margin-bottom:8px">O administrador vê e lança tudo. O mecânico só vê as OS em que ele é o responsável e a própria comissão.</p><div id="u-list"></div></div>
+<div class="card"><h2 id="u-title">Cadastrar usuário</h2>
+<form id="fu">
+<label>Nome<input id="u-nome" required></label>
+<label>E-mail (é o login)<input type="email" id="u-email" required autocomplete="off"></label>
+<label id="u-senha-w">Senha inicial<input type="text" id="u-senha" minlength="6" autocomplete="new-password" placeholder="mínimo 6 caracteres"></label>
+<div class="two"><label>Perfil<select id="u-perfil"><option value="mecanico">Mecânico</option><option value="admin">Administrador</option></select></label><label>% padrão de comissão<input type="number" id="u-pct" min="0" max="100" step="0.5" placeholder="Ex.: 40"></label></div>
+<label class="chips" style="display:flex"><label><input type="checkbox" id="u-ativo" checked> Acesso liberado</label></label>
+<div class="acts"><button class="btn" type="submit" id="u-save">Cadastrar</button><button class="btn ghost" type="button" id="u-cancel" hidden>Cancelar edição</button><button class="btn ghost" type="button" id="u-reset" hidden>Enviar e-mail para trocar a senha</button></div>
+<div class="msg" id="u-msg"></div>
+</form></div>
+</div>
+</section>
+
+<!-- CONFIGURAÇÕES -->
+<section class="view" id="v-config">
+<div class="grid2">
+<div class="card"><h2>Oficina</h2>
+<form id="fc">
+<label>Nome da oficina<input id="c-nome"></label>
+<div class="two"><label>Telefone / WhatsApp<input id="c-tel"></label><label>CNPJ / CPF<input id="c-doc"></label></div>
+<label>Endereço<input id="c-end"></label>
+<label>Tipos de serviço (um por linha)<textarea id="c-tipos" rows="10"></textarea></label>
+<label>Itens do checklist de entrada (um por linha)<textarea id="c-chk" rows="5"></textarea></label>
+<label>Termo no rodapé da OS impressa<textarea id="c-termo" rows="3"></textarea></label>
+<button class="btn" type="submit">Salvar configurações</button>
+<div class="msg" id="c-msg"></div>
+</form></div>
+<div class="card"><h2>Cópia de segurança</h2>
+<p class="hint">Baixe todos os dados (OS, despesas, configurações) num arquivo, ou restaure de um arquivo baixado antes.</p>
+<div class="acts" style="margin-top:10px"><button class="btn ghost" type="button" id="b-exp">Baixar backup (.json)</button><label class="btn ghost" style="display:grid;place-items:center;color:var(--ink);font-size:17px">Restaurar backup<input type="file" id="b-imp" accept="application/json,.json" hidden></label></div>
+<div class="msg" id="b-msg"></div>
+</div>
+</div>
+</section>
+
+<!-- CONTA -->
+<section class="view" id="v-conta">
+<div class="card" style="max-width:520px"><h2>Minha conta</h2>
+<div id="ct-info" class="hint" style="margin-bottom:12px"></div>
+<form id="fp">
+<label>Senha atual<input type="password" id="p-atual" autocomplete="current-password" required></label>
+<label>Nova senha<input type="password" id="p-nova" autocomplete="new-password" minlength="6" required></label>
+<button class="btn" type="submit">Trocar senha</button>
+<div class="msg" id="p-msg"></div>
+</form>
+<button class="btn ghost" type="button" id="instalar" style="width:100%;margin-top:14px" hidden>Instalar o app neste aparelho</button>
+<p class="hint" id="inst-ios" style="margin-top:10px">Para instalar no iPhone: abra no Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. No Android: menu do Chrome → “Instalar app”.</p>
+<button class="btn del" type="button" id="sair" style="width:100%;margin-top:14px">Sair</button>
+</div>
+</section>
+</main>
+</div>
+</div>
+
+<!-- diálogo -->
+<style>
+dialog{border:0;border-radius:16px;padding:18px;max-width:420px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog p{margin:0 0 14px}
+dialog .acts{grid-template-columns:1fr 1fr}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0c0c0e;color:#fff;border:1px solid #333;border-radius:30px;padding:10px 18px;font-size:15px;z-index:50;max-width:calc(100% - 32px)}
+@media (min-width:900px){.toast{bottom:24px}}
+</style>
+<dialog id="dlg"><p id="dlg-t"></p><div class="acts"><button class="btn ghost" id="dlg-no" type="button">Voltar</button><button class="btn" id="dlg-ok" type="button">Confirmar</button></div></dialog>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<!-- impressão da OS -->
+<style>
+#print{display:none}
+@media print{
+  body>*:not(#print){display:none!important}
+  #print{display:block;color:#000;background:#fff;font:12px/1.4 Saira,Arial,sans-serif}
+  #print h1{font-size:22px}#print table{font-size:12px}#print th,#print td{border-bottom:1px solid #ccc;padding:4px}
+  #print .ph{display:flex;gap:12px;align-items:center;border-bottom:3px solid #d7141e;padding-bottom:8px;margin-bottom:10px}
+  #print .ph img{width:64px;height:64px;border-radius:50%}
+  #print .g{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-bottom:10px}
+  #print .sig{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:50px;text-align:center}
+  #print .sig div{border-top:1px solid #000;padding-top:4px}
+}
+</style>
+<div id="print"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="firebase-config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
